@@ -1,0 +1,14 @@
+# Local survey data and generated runs
+/data
+/runs
+
+# Local work files
+/.translation-review/
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example

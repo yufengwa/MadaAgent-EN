@@ -1,0 +1,32 @@
+# Level 2 · Prestack trials and CMP handoff
+
+## Whole-shot trials
+
+Select three valid shots based on coverage, noise, or offsets using a fixed candidate order and seed. If fewer are available, record that. Use the same shots for all selected candidates. Use every trace, full time, and original order for each shot.
+
+**Select steps as needed, then apply the selected ones in their usual order.** Denoise shot gathers first (try F–K first when ground-roll suppression is selected), apply header statics next, then generate an AGC display copy from the selected shot-gather version. Skip unselected steps and do not reapply statics when they were already applied. Keep AGC out of processing, effect assessment, and CMP handoff. Without shot-domain processing, deliver an accepted `baseline CMP` if authorized and omit the processed comparison.
+
+Tpow, shot-domain mute, and PEF are also optional according to the task goal, evidence, and authorization. The standard order does not require them. Define any mute gate from the current data. For PEF, select a valid correlation window from accepted upstream data without requiring a new mute. See [trial starting values](candidate-recipes.md). Record specific blockers if prerequisites for a selected step are missing. An uncertain effect or a long estimated full-survey runtime does not justify skipping an approved small trial.
+
+## Shot-domain F–K ground-roll suppression
+
+- On the same representative shots, check that ground roll and reflections are separable in the F–K domain. For 2D F–K, sort measured receiver positions along an actual receiver line and check `dt`, uniform `dx`, units, and spatial aliasing. For 3D acquisitions, use a real receiver line that meets the conditions. Do not flatten multiple lines or irregular trace order into an equally spaced axis. If missing traces, duplicate positions, irregular sampling, or aliasing prevent separation, record the blocker and retain the accepted input. Do not force 2D F–K by editing headers, zero-filling, or widening the reject band.
+- On the actual regular `(time,distance)` grid, use the [candidate interface](candidate-recipes.md#prestack) to trial an apparent-velocity reject band with transitions. Set parameters from separable ground roll and reflections in the same shots. Inverse-transform to the original time axis, restore original order by stable trace ID, and check amplitude/header pairing. In the same domain, subtract output from input to obtain the removed component and assess ground-roll suppression and reflection preservation. Preserve trace count, time window, and original trace order in formal shot gathers.
+
+## Header statics
+
+When selecting header statics, check paired headers, signed millisecond values in `sstat/gstat`, their ranges and nonzero distribution, and traceable evidence that the corrections have not been applied. Traceable original data with no sign of prior application suffices for a trial even without an explicit "not applied" statement in the tape header. `tstat=0` is insufficient evidence. Use neither `tstat` nor coordinate scaling in the correction and avoid premature rounding. Skip the step if units or processing history are unclear. Do not reapply existing statics.
+
+On the same accepted uncorrected upstream data without AGC, run `sftahread | sftahstatic sign=... | sftahwrite` with explicit paired headers. Use the most recent valid uncorrected branch in the actual chain, independent of any specific preceding step. Use the known sign if supported by evidence. Otherwise compare uncorrected, `+1`, and `-1` branches separately. The shift in seconds is `t_in=t_out+sign*(sstat+gstat)/1000`. Verify integer and fractional shifts and reflection alignment on matching windows and scales. Avoid choosing a direction from edges, cross-line records, or incidental trace pairs. Record sign provenance, spot checks, and per-shot runtimes. If evidence is insufficient, retain the uncorrected baseline. Label handoff `not-applied` or `applied-once`.
+
+## Budget and full-survey chain
+
+- Before testing, state the fixed baseline, problem to solve, candidates, and trial limit. Retest with changed parameters only when evidence warrants it. If the conclusion is unclear, keep the accepted baseline and stop retuning just to fill the chain. Use [prestack QC deliverables](../../seismic-qc/references/stage-deliverables.md#2-prestack-shot-gathers--prestack) to evaluate execution, effect, and handoff separately.
+- For each step that ran, record the measured wall-clock time for the three shots, including display AGC as a separate entry when used and figures separately. Estimate from actual shot counts, sizes, I/O, and measured concurrency. Apply the [20-minute cross-stage gate](../SKILL.md#level-1-cross-survey-constraints) to the total full-survey stage chain proposed for promotion, including CMP sorting and writing. If over budget, keep only small-sample work. Promotion requires authorization and verification of the retained chain on the same shots.
+- Persist only necessary original, final shot-domain, and final CMP paired data for full-survey work. Reference files where possible and use Tah streams or bounded, order-preserving chunks. Avoid full-survey step-by-step copies, noise copies, time-by-trace offset arrays, and retained full-survey F–K intermediates. Check pairing, coverage, and actual payloads.
+
+## Compare the same CMPs before and after shot-domain processing
+
+When full-survey handoff is authorized and a processing chain exists, screen by actual fold, offset aperture, and spatial coverage. Fix candidate order and seed, and randomly select three without replacement, or show the available number if fewer. Extract only those CMPs from paired original shot-domain data and the final processed CMP pairs. Check binning key, stable trace ID, offset, and full time axis per trace. Sort both sides with the same offset and secondary key. Never use sorted row numbers to read original shot order. An unpaired comparison is invalid. Write samples only, without an extra sorted full-survey original CMP copy. Record the seed, CMP order, trace counts, offsets, pre/post sources, and figures for Stage 3 to reuse in the handed-off version. The [plotting rules](../../seismic-plotting/SKILL.md) require both sides to be pre-NMO.
+
+For authorization limited to three shots, stop at local scope. If the enhancement chain is not retained, deliver an accepted `baseline CMP` as authorized and omit any processed panel.
